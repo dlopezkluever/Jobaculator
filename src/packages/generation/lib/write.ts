@@ -76,11 +76,11 @@ export function postingText(snapshot: JobSnapshot): string {
 const STRATEGY_SYSTEM = `You plan one job application for a Candidate: a writing plan for the tailored resume and cover letter. It guides the writing; it does not limit which facts may be used later.
 ${RULES}
 
-Return:
-- themes: what this employer most wants, most important first, each with why you think so.
-- selectedFactIds: the fact ids to lead with, by section (summary, experience, projects, skills, coverLetter), most important first.
-- keywords: the posting's important terms. Back each with fact ids; when no fact states it but the facts support it as a transferable skill, set transferable to true and give the rationale (else null).
-- framings: for each key requirement, the supporting fact ids and how to frame them.
+Return a short plan, not a full analysis; each explanation is one sentence:
+- themes: up to 5 things this employer most wants, most important first, each with why you think so.
+- selectedFactIds: up to 8 fact ids to lead with per section (summary, experience, projects, skills, coverLetter), most important first.
+- keywords: up to 12 of the posting's most important terms. Back each with at most 3 fact ids; when no fact states it but the facts support it as a transferable skill, set transferable to true and give the rationale (else null).
+- framings: up to 6 key requirements, each with at most 3 supporting fact ids and how to frame them.
 - leadAngle: what the resume summary should open with.
 - coverLetterAngle: the cover letter's angle.`;
 
@@ -101,7 +101,8 @@ export async function planStrategy(llm: LlmClient, input: GenerationInput): Prom
 			},
 		],
 		output: strategyOutputSchema,
-		maxOutputTokens: 4_000,
+		// Room for the bounded plan above with fact ids; 4,000 truncated on real resumes (#47).
+		maxOutputTokens: 8_000,
 	});
 	return {
 		strategy: { ...knownIdsOnly(output, knownFactIds(input.context)), latitude: input.latitude },
